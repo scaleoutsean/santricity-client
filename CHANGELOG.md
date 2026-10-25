@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented here.
 
+## 0.3.3
+
+- Fix - use explicit size information in volume expand
+- Fix - interpret API's `speedAuto` as `None` in interfaces_report.py
+
 ## 0.3.2
 
 - Add volume segment size modify (for RAID-based volumes)

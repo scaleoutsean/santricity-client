@@ -50,7 +50,7 @@ def _convert_link_status_to_bool(value: Any) -> bool:
 def _convert_speed_string_to_mebibits_per_second(value: Any) -> int | None:
     if isinstance(value, str):
         value_lower = value.strip().lower()
-        if value_lower in {"speedunknown", "__undefined", "unknown", ""}:
+        if value_lower in {"speedauto", "speedunknown", "__undefined", "unknown", ""}:
             return None
         if value_lower.startswith("speed") and value_lower.endswith("gig"):
             try:
@@ -155,6 +155,11 @@ HOSTSIDE_INTERFACE_ISCSI: list[FieldMapping] = [
         _convert_speed_string_to_mebibits_per_second,
     ),
     (
+        "interfaceData_ethernetData_operationalInterfaceSpeed",
+        "operational_interface_speed_mebibits_per_second",
+        _convert_speed_string_to_mebibits_per_second,
+    ),
+    (
         "interfaceData_ethernetData_maximumInterfaceSpeed",
         "maximum_interface_speed_mebibits_per_second",
         _convert_speed_string_to_mebibits_per_second,
@@ -209,6 +214,11 @@ HOSTSIDE_INTERFACE_ETHERNET: list[FieldMapping] = [
     (
         "interfaceData_ethernetData_currentInterfaceSpeed",
         "current_interface_speed_mebibits_per_second",
+        _convert_speed_string_to_mebibits_per_second,
+    ),
+    (
+        "interfaceData_ethernetData_operationalInterfaceSpeed",
+        "operational_interface_speed_mebibits_per_second",
         _convert_speed_string_to_mebibits_per_second,
     ),
     (
@@ -489,6 +499,11 @@ def hostside_interfaces_report(
     `fibre`, `ib`) or a convenient transport alias such as `ethernet`.
     `controller` accepts `all`, controller labels such as `a` / `b`, or raw
     controller identifiers / references.
+
+    Ethernet and iSCSI expose negotiated speed separately as
+    `operational_interface_speed_mebibits_per_second` when supplied by the API.
+    Auto and unknown speeds convert to None and are omitted from report rows;
+    neither maximum speed nor zero is substituted.
     """
 
     controller_filter = _normalize_filter_value(controller)

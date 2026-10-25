@@ -125,3 +125,70 @@ def test_resolve_field_path_returns_none_for_malformed_or_missing_indexed_parts(
         data,
         "commandProtocolPropertiesList_commandProtocolProperties[]_commandProtocol",
     ) is None
+
+
+@pytest.mark.parametrize("protocol", ["ethernet", "iscsi"])
+@pytest.mark.parametrize("current_speed", ["speedAuto", " SPEEDAUTO ", "speedUnexpected"])
+@pytest.mark.parametrize("operational_speed", ["speed40gig", "speedAuto", None])
+def test_hostside_interfaces_report_keeps_speed_fields_separate(
+    protocol, current_speed, operational_speed, caplog
+):
+    ethernet_data = {
+        "currentInterfaceSpeed": current_speed,
+        "maximumInterfaceSpeed": "speed200gig",
+    }
+    if operational_speed is not None:
+        ethernet_data["operationalInterfaceSpeed"] = operational_speed
+    rows = [
+        {
+            "ioInterfaceTypeData": {
+                "interfaceType": protocol,
+                protocol: {"interfaceData": {"ethernetData": ethernet_data}},
+            },
+        }
+    ]
+
+    result = hostside_interfaces_report(_FakeClient(rows), protocol=protocol)
+
+    assert len(result) == 1
+    assert "current_interface_speed_mebibits_per_second" not in result[0]
+    assert result[0]["maximum_interface_speed_mebibits_per_second"] == 200000
+    expected_operational_speed = 40000 if operational_speed == "speed40gig" else None
+    assert (
+        result[0].get("operational_interface_speed_mebibits_per_second")
+        == expected_operational_speed
+    )
+    if current_speed == "speedUnexpected":
+        assert len(caplog.records) == 1
+        assert "transform failed" in caplog.text
+        assert "currentInterfaceSpeed" in caplog.text
+        assert "speedUnexpected" in caplog.text
+    else:
+        assert not caplog.records
+
+
+@pytest.mark.parametrize(
+    ("supported_speeds", "expected", "warns"),
+    [
+        (["speedAuto", "speed25gig", "speed100gig"], "25000;100000", False),
+        (["speedAuto"], None, False),
+        (["speedUnexpected", "speed25gig"], None, True),
+    ],
+)
+def test_hostside_interfaces_report_converts_supported_speeds(
+    supported_speeds, expected, warns, caplog
+):
+    rows = [
+        {
+            "ioInterfaceTypeData": {
+                "interfaceType": "ib",
+                "ib": {"currentSpeed": "speed100gig", "supportedSpeed": supported_speeds},
+            },
+        }
+    ]
+
+    result = hostside_interfaces_report(_FakeClient(rows), protocol="ib")
+
+    assert result[0]["current_interface_speed_mebibits_per_second"] == 100000
+    assert result[0].get("supported_speeds_mebibits_per_second_list") == expected
+    assert bool(caplog.records) is warns
