@@ -58,7 +58,7 @@ for pool in client.pools.list():
 Install directly from the Git tag:
 
 ```bash
-npm install github:scaleoutsean/santricity-client#v0.3.4
+npm install github:scaleoutsean/santricity-client#0.3.4
 ```
 
 Node.js 22 through 24 must be started with WebAssembly stack switching enabled. The library cannot enable this process flag itself and fails with a clear error when it is missing:
