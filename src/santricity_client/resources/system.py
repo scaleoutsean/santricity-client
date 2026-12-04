@@ -19,7 +19,9 @@ class SystemResource(ResourceBase):
         if isinstance(payload, dict):
             return payload
         if not isinstance(payload, list):
-            raise RequestError("Unexpected /storage-systems payload shape; expected list or object.")
+            raise RequestError(
+                "Unexpected /storage-systems payload shape; expected list or object."
+            )
 
         system_id = self._client.system_id
         selected = self._select_system_payload(payload, system_id)

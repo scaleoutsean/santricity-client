@@ -11,8 +11,8 @@ import requests
 import urllib3
 from urllib3.exceptions import InsecureRequestWarning
 
-from .automation import AutomationFacade
 from .auth.base import AuthStrategy
+from .automation import AutomationFacade
 from .capabilities import CapabilityProfile, resolve_capabilities
 from .config import ClientConfig
 from .exceptions import AuthenticationError, RequestError
@@ -20,8 +20,8 @@ from .http import HttpResponse
 from .http import request as http_request
 from .reports import ReportsFacade
 from .resources import (
-    ConsistencyGroupsResource,
     ClonesResource,
+    ConsistencyGroupsResource,
     HostsResource,
     InterfacesResource,
     PoolsResource,

@@ -24,6 +24,9 @@ ENV/
 .editorconfig
 *.ps1
 
+# Node dependencies and runtime caches
+node_modules/
+
 # References and artifacts
 references/**/*.json
 references/**/*.zip
@@ -31,3 +34,4 @@ references/
 TODO.md
 _release.md
 scripts/
+.env

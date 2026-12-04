@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented here.
 
+## 0.3.4
+
+- Add a Node.js package backed by Pyodide, including basic-auth client setup and a
+  workaround for urllib3 empty response bodies.
+
 ## 0.3.3
 
 - Fix - use explicit size information in volume expand

@@ -1,0 +1,29 @@
+{
+  "name": "santricity-client",
+  "version": "0.3.4",
+  "description": "Python SANtricity client for Node.js, powered by Pyodide",
+  "type": "module",
+  "main": "./js/index.js",
+  "exports": {
+    ".": "./js/index.js"
+  },
+  "files": [
+    "js/",
+    "src/santricity_client/",
+    "pyproject.toml"
+  ],
+  "scripts": {
+    "test": "node --experimental-wasm-stack-switching --test tests-js/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "pyodide": "314.0.8"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/scaleoutsean/santricity-client.git"
+  }
+}

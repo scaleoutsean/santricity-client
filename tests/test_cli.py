@@ -944,8 +944,18 @@ def test_snapshots_create_snapshot_auto_min_free_fails_without_growth(requests_m
 def test_volumes_list_cli(requests_mock):
     base_url = "https://array/devmgr/v2"
     volumes_data = [
-        {"volumeRef": "vol-1", "name": "vol_one", "volumeGroupRef": "pool-A", "capacity": "1073741824"},
-        {"volumeRef": "vol-2", "name": "vol_two", "volumeGroupRef": "pool-B", "capacity": "2147483648"},
+        {
+            "volumeRef": "vol-1",
+            "name": "vol_one",
+            "volumeGroupRef": "pool-A",
+            "capacity": "1073741824",
+        },
+        {
+            "volumeRef": "vol-2",
+            "name": "vol_two",
+            "volumeGroupRef": "pool-B",
+            "capacity": "2147483648",
+        },
     ]
     requests_mock.get(
         f"{base_url}/storage-systems/{SYSTEM_ID}/volumes",
@@ -977,8 +987,18 @@ def test_volumes_list_cli(requests_mock):
 def test_volumes_list_cli_pool_id_filter(requests_mock):
     base_url = "https://array/devmgr/v2"
     volumes_data = [
-        {"volumeRef": "vol-1", "name": "vol_one", "volumeGroupRef": "pool-A", "capacity": "1073741824"},
-        {"volumeRef": "vol-2", "name": "vol_two", "volumeGroupRef": "pool-B", "capacity": "2147483648"},
+        {
+            "volumeRef": "vol-1",
+            "name": "vol_one",
+            "volumeGroupRef": "pool-A",
+            "capacity": "1073741824",
+        },
+        {
+            "volumeRef": "vol-2",
+            "name": "vol_two",
+            "volumeGroupRef": "pool-B",
+            "capacity": "2147483648",
+        },
         {"volumeRef": "vol-3", "name": "vol_three", "poolId": "pool-A", "capacity": "1073741824"},
     ]
     requests_mock.get(
@@ -1234,7 +1254,8 @@ def test_volumes_expand_cli_by_name_defaults_to_gib(requests_mock):
     requests_mock.post(
         f"{base_url}/storage-systems/{SYSTEM_ID}/volumes/{volume_ref}/expand",
         json={"percentComplete": 0},
-        additional_matcher=lambda req: req.json() == {"expansionSize": 16 * 1024**3, "sizeUnit": "bytes"},
+        additional_matcher=lambda req: req.json()
+        == {"expansionSize": 16 * 1024**3, "sizeUnit": "bytes"},
     )
 
     result = runner.invoke(
@@ -1305,7 +1326,8 @@ def test_volumes_modify_segment_size_cli(requests_mock):
     requests_mock.post(
         f"{base_url}/storage-systems/{SYSTEM_ID}/symbol/startVolumeSegmentSizing?verboseErrorResponse=true",
         text="ok",
-        additional_matcher=lambda req: req.json() == {"volumeRef": volume_ref, "newSegmentSize": 262144},
+        additional_matcher=lambda req: req.json()
+        == {"volumeRef": volume_ref, "newSegmentSize": 262144},
     )
 
     result = runner.invoke(

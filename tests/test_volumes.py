@@ -113,7 +113,7 @@ def test_update_volume_empty_payload():
 def test_start_segment_sizing(requests_mock):
     client = build_client()
     volume_ref = "vol2"
-    new_segment_size = 131072 # 128 KiB
+    new_segment_size = 131072  # 128 KiB
 
     requests_mock.post(
         f"https://array/devmgr/v2/storage-systems/{DEFAULT_SYSTEM_ID}/symbol/startVolumeSegmentSizing?verboseErrorResponse=true",

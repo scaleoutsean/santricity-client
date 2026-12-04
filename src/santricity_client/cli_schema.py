@@ -314,7 +314,12 @@ CLI_TABLE_VIEWS: dict[str, TableView] = {
         columns=(
             Column("Name", keys=("name", "label")),
             Column("Pit Group Ref", keys=("pitGroupRef", "id")),
-            Column("Sched Owned", keys=("isScheduleOwned",), formatter=_bool_formatter, justify="center"),
+            Column(
+                "Sched Owned",
+                keys=("isScheduleOwned",),
+                formatter=_bool_formatter,
+                justify="center",
+            ),
             Column("Sched Count", keys=("scheduleCount",), justify="right"),
             Column("Base Volume", keys=("baseVolume",)),
             Column("Snapshots", keys=("snapshotCount",), justify="right"),
@@ -397,7 +402,12 @@ CLI_TABLE_VIEWS: dict[str, TableView] = {
         columns=(
             Column("Group", keys=("snapshotGroupName", "groupRef")),
             Column("Group Ref", keys=("groupRef",)),
-            Column("Sched Owned", keys=("isScheduleOwned",), formatter=_bool_formatter, justify="center"),
+            Column(
+                "Sched Owned",
+                keys=("isScheduleOwned",),
+                formatter=_bool_formatter,
+                justify="center",
+            ),
             Column("Sched Count", keys=("scheduleCount",), justify="right"),
             Column(
                 "Used (GiB)",
@@ -471,16 +481,38 @@ CLI_TABLE_VIEWS: dict[str, TableView] = {
         columns=(
             Column("Ctrl", keys=("controller_label", "controller_id", "controller_ref")),
             Column("Protocol", keys=("protocol",)),
-            Column("Interface", keys=("interface_id",), formatter=_truncate_formatter(max_chars=18)),
+            Column(
+                "Interface", keys=("interface_id",), formatter=_truncate_formatter(max_chars=18)
+            ),
             Column("Channel", keys=("channel",), justify="right"),
             Column("Transport", keys=("transport",)),
-            Column("Addr", keys=("ipv4_address", "infiniband_ipv4_address", "roce_v2_ipv4_address", "node_name")),
+            Column(
+                "Addr",
+                keys=(
+                    "ipv4_address",
+                    "infiniband_ipv4_address",
+                    "roce_v2_ipv4_address",
+                    "node_name",
+                ),
+            ),
             Column("Cmd IPv4", keys=("command_ipv4_address",)),
-            Column("NVMe Ready", keys=("is_command_ipv4_ready",), formatter=_bool_formatter, justify="center"),
-            Column("Provider", keys=("command_provider",), formatter=_truncate_formatter(max_chars=18)),
+            Column(
+                "NVMe Ready",
+                keys=("is_command_ipv4_ready",),
+                formatter=_bool_formatter,
+                justify="center",
+            ),
+            Column(
+                "Provider", keys=("command_provider",), formatter=_truncate_formatter(max_chars=18)
+            ),
         ),
         sort_key=lambda row: (
-            str(row.get("controller_label") or row.get("controller_id") or row.get("controller_ref") or "").lower(),
+            str(
+                row.get("controller_label")
+                or row.get("controller_id")
+                or row.get("controller_ref")
+                or ""
+            ).lower(),
             str(row.get("protocol") or "").lower(),
             str(row.get("channel") or ""),
             str(row.get("interface_id") or "").lower(),
@@ -494,8 +526,14 @@ CLI_TABLE_VIEWS: dict[str, TableView] = {
             Column("Status", keys=("status",)),
             Column("Ifaces", keys=("hostside_interface_count",), justify="right"),
             Column("NVMe Ready", extractor=_hostside_ready_summary, justify="center"),
-            Column("Protocols", extractor=_hostside_protocol_summary, formatter=_truncate_formatter(max_chars=22)),
+            Column(
+                "Protocols",
+                extractor=_hostside_protocol_summary,
+                formatter=_truncate_formatter(max_chars=22),
+            ),
         ),
-        sort_key=lambda row: str(row.get("physical_location_label") or row.get("id") or row.get("controller_ref") or "").lower(),
+        sort_key=lambda row: str(
+            row.get("physical_location_label") or row.get("id") or row.get("controller_ref") or ""
+        ).lower(),
     ),
 }

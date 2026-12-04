@@ -1,7 +1,12 @@
 import json
 from pathlib import Path
 
-from santricity_client.reports.interfaces_report import _resolve_field_path, hostside_interfaces_report
+import pytest
+
+from santricity_client.reports.interfaces_report import (
+    _resolve_field_path,
+    hostside_interfaces_report,
+)
 
 
 class _FakeInterfaces:
@@ -20,9 +25,6 @@ class _FakeClient:
         if path == "/controllers":
             return []
         raise RuntimeError(path)
-
-
-import pytest
 
 def _load_reference_rows(filename: str) -> list[dict]:
     base = Path(__file__).resolve().parent.parent / "references" / "santricity-interfaces-hostside"
@@ -55,15 +57,21 @@ def test_hostside_interfaces_report_extracts_ib_command_readiness():
 
     result = hostside_interfaces_report(_FakeClient(rows), protocol="ib")
 
-    configured_rows = [row for row in result if row.get("infiniband_ipv4_config_state") == "configured"]
-    unconfigured_rows = [row for row in result if row.get("infiniband_ipv4_config_state") == "unconfigured"]
+    configured_rows = [
+        row for row in result if row.get("infiniband_ipv4_config_state") == "configured"
+    ]
+    unconfigured_rows = [
+        row for row in result if row.get("infiniband_ipv4_config_state") == "unconfigured"
+    ]
 
     assert configured_rows
     assert unconfigured_rows
     assert configured_rows[0]["command_provider"] == "provider_infiniband"
     assert configured_rows[0]["command_protocol"] == "nvme"
     assert configured_rows[0]["is_command_ipv4_ready"] is True
-    assert configured_rows[0]["command_ipv4_address"] == configured_rows[0]["infiniband_ipv4_address"]
+    assert (
+        configured_rows[0]["command_ipv4_address"] == configured_rows[0]["infiniband_ipv4_address"]
+    )
     assert unconfigured_rows[0]["is_command_ipv4_ready"] is False
 
 
@@ -117,14 +125,20 @@ def test_resolve_field_path_returns_none_for_malformed_or_missing_indexed_parts(
         }
     }
 
-    assert _resolve_field_path(
-        data,
-        "commandProtocolPropertiesList_commandProtocolProperties[0]_commandProtocol",
-    ) is None
-    assert _resolve_field_path(
-        data,
-        "commandProtocolPropertiesList_commandProtocolProperties[]_commandProtocol",
-    ) is None
+    assert (
+        _resolve_field_path(
+            data,
+            "commandProtocolPropertiesList_commandProtocolProperties[0]_commandProtocol",
+        )
+        is None
+    )
+    assert (
+        _resolve_field_path(
+            data,
+            "commandProtocolPropertiesList_commandProtocolProperties[]_commandProtocol",
+        )
+        is None
+    )
 
 
 @pytest.mark.parametrize("protocol", ["ethernet", "iscsi"])

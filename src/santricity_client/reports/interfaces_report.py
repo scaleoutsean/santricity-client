@@ -391,10 +391,9 @@ def _apply_command_protocol_details(row: dict[str, Any], entry: dict[str, Any]) 
         row.update(_extract_fields(entry, COMMAND_PROTOCOL_IB_FIELDS))
         command_ipv4_address = row.get("infiniband_ipv4_address")
         row["command_ipv4_address"] = command_ipv4_address
-        row["is_command_ipv4_ready"] = (
-            row.get("infiniband_ipv4_config_state") == "configured"
-            and bool(command_ipv4_address)
-        )
+        row["is_command_ipv4_ready"] = row.get(
+            "infiniband_ipv4_config_state"
+        ) == "configured" and bool(command_ipv4_address)
         return
 
     if command_provider == "provider_roce_v2":

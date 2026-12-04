@@ -70,7 +70,11 @@ class VolumeMappingsResource(ResourceBase):
         """Remove a volume mapping."""
         profile = self._client.capabilities
         path = f"{profile.mapping_endpoint}/{map_ref}"
-        fallback_path = f"{profile.legacy_mapping_endpoint}/{map_ref}" if profile.legacy_mapping_endpoint else None
+        fallback_path = (
+            f"{profile.legacy_mapping_endpoint}/{map_ref}"
+            if profile.legacy_mapping_endpoint
+            else None
+        )
 
         return self._request_with_fallback(
             "DELETE",

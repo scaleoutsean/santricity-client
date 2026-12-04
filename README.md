@@ -4,6 +4,8 @@
 
 A lightweight Python client library and CLI for managing NetApp E-Series SANtricity systems over the REST API.
 
+The same package can be installed from a GitHub tag and used from Node.js. The Python source is loaded directly into Pyodide, so there is no wheel build step and no separate JavaScript repository to keep in sync.
+
 The goal is to provide a consistent abstraction for the most frequently used storage-management actions while keeping the codebase easy to extend as new requirements emerge:
 
 - Storage pools (list only)
@@ -50,6 +52,53 @@ for pool in client.pools.list():
     free_space = pool.get("freeSpace")
     print(label, total_size, used_space, free_space)
 ```
+
+### Node.js with Pyodide
+
+Install directly from the Git tag:
+
+```bash
+npm install github:scaleoutsean/santricity-client#v0.3.4
+```
+
+Node.js 22 through 24 must be started with WebAssembly stack switching enabled. The library cannot enable this process flag itself and fails with a clear error when it is missing:
+
+```bash
+node --experimental-wasm-stack-switching app.mjs
+```
+
+The wrapper initializes Pyodide, installs `requests` and its dependencies with micropip, applies the urllib3 Emscripten empty-response-body workaround, and creates a Python client with Basic authentication:
+
+```js
+import { createClient } from "santricity-client";
+
+const client = await createClient({
+  baseUrl: "https://array01.example.com:8443/devmgr/v2",
+  username: "admin",
+  password: "secret",
+  systemId: "600A098000F63714000000005E79C17C",
+  releaseVersion: "12.1",
+});
+
+try {
+  const pools = await client.call("pools.list");
+  const volume = await client.call("volumes.get", ["02000000..."]);
+  const custom = await client.request("GET", "/something-else");
+  const mapped = await client.runPython(`
+client.reports.mappings()
+`);
+  console.log({ pools, volume, custom, mapped });
+} finally {
+  await client.close();
+}
+```
+
+`call(methodPath, args = [], kwargs = {})` follows dotted attributes on the Python client, so new Python resource methods do not need individual JavaScript wrappers. `request(method, path, options)` supports `params`, `json`, `data`,
+`expectJson`, and `systemScope`. `runPython(source)` is an escape hatch whose scope contains `client`; the final expression is returned to JavaScript.
+
+Set `verifySsl: false` only for arrays with no usable CA certificate. This sets `NODE_TLS_REJECT_UNAUTHORIZED=0`, which **disables certificate checks for every HTTPS request in the Node.js process**, including code outside this library. Certificate checks remain enabled by default.
+
+Pyodide is pinned to `314.0.8`. Its runtime files and the wheels installed by micropip are downloaded on first use and cached under `node_modules`; they are not committed to this repository. Update the dependency pin deliberately when moving to a newer Pyodide runtime.
 
 For resources not yet implemented in the library, use `client.request()` directly. The library handles authentication, system scoping, and error translation the same way the built-in resource methods do:
 

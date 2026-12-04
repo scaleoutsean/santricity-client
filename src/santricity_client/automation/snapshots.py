@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:  # pragma: no cover - import-time guard
     from ..client import SANtricityClient
@@ -14,7 +15,7 @@ logger = logging.getLogger(__name__)
 def _coerce_int_default(value: Any, default: int = 0) -> int:
     try:
         return int(value)
-    except (TypeError, ValueError, TypeError):
+    except (TypeError, ValueError):
         return default
 
 
@@ -54,9 +55,7 @@ class SnapshotsAutomation:
     ) -> tuple[str | None, dict[str, Any] | None]:
         schedule_counts = _snapshot_schedule_counts(schedules)
         util_by_group_ref: dict[str, Mapping[str, Any]] = {
-            str(item.get("groupRef") or ""): item
-            for item in utilization
-            if item.get("groupRef")
+            str(item.get("groupRef") or ""): item for item in utilization if item.get("groupRef")
         }
         repo_by_ref: dict[str, Mapping[str, Any]] = {
             str(item.get("id") or item.get("repositoryRef") or item.get("concatRef") or ""): item
@@ -91,7 +90,9 @@ class SnapshotsAutomation:
             if repo_capacity_bytes <= 0:
                 repo_capacity_bytes = available + used
 
-            current_repo_percent = (repo_capacity_bytes / base_bytes * 100.0) if base_bytes > 0 else 0.0
+            current_repo_percent = (
+                (repo_capacity_bytes / base_bytes * 100.0) if base_bytes > 0 else 0.0
+            )
 
             snapshot_count = _coerce_int_default(group.get("snapshotCount"), 0)
             if available >= min_free_bytes:
@@ -155,7 +156,7 @@ class SnapshotsAutomation:
         initial_repo_group_size_pct: int | None = 20,
     ) -> dict[str, Any]:
         """Automatically create a snapshot image for a volume.
-        
+
         - Tries to find an eligible snapshot group with enough free capacity.
         - Tries to expand an eligible group if none have enough free capacity.
         - Falls back to creating a new snapshot group if none exist or all are full.
@@ -184,7 +185,11 @@ class SnapshotsAutomation:
                 use_free_repository_volumes=False,
                 concat_volume_type="snapshot",
             )
-            candidate = candidates[0].get("candidate") if isinstance(candidates, list) and candidates else None
+            candidate = (
+                candidates[0].get("candidate")
+                if isinstance(candidates, list) and candidates
+                else None
+            )
             repository_ref = str(grow_target.get("repositoryRef") or "")
             if candidate and repository_ref:
                 self._client.snapshots.expand_repository(
@@ -192,24 +197,32 @@ class SnapshotsAutomation:
                     expansion_candidate=candidate,
                 )
                 resolved_group_ref = str(grow_target.get("groupRef") or "")
-                logger.info("Expanded snapshot group {%s} by {%s}%%", resolved_group_ref, growth_step_percent)
+                logger.info(
+                    "Expanded snapshot group {%s} by {%s}%%",
+                    resolved_group_ref,
+                    growth_step_percent,
+                )
 
         if not resolved_group_ref:
             # We must create a new snapshot group for this volume!
-            logger.info("No eligible snapshot group found for volume {%s}, creating a new one.", volume_ref)
+            logger.info(
+                "No eligible snapshot group found for volume {%s}, creating a new one.", volume_ref
+            )
             effective_initial_repo_group_size_pct = int(initial_repo_group_size_pct or 20)
             candidates = self._client.snapshots.get_repo_group_candidates_single(
                 base_volume_ref=volume_ref,
                 percent_capacity=effective_initial_repo_group_size_pct,
-                concat_volume_type="snapshot"
+                concat_volume_type="snapshot",
             )
             if not candidates:
-                 raise Exception(f"No repository candidates found to create a new group for volume {volume_ref}")
-                 
+                raise Exception(
+                    f"No repository candidates found to create a new group for volume {volume_ref}"
+                )
+
             group_payload = {
                 "baseMappableObjectId": volume_ref,
                 "name": name or "auto_snapshot_group",
-                "repositoryCandidate": candidates[0].get("candidate")
+                "repositoryCandidate": candidates[0].get("candidate"),
             }
             group_data = self._client.snapshots.create_group(group_payload)
             resolved_group_ref = group_data["id"]
@@ -224,6 +237,8 @@ class SnapshotsAutomation:
         """Take a snapshot of a Consistency Group, verifying members exist first."""
         members = self._client.consistency_groups.list_member_volumes(cg_ref)
         if not members:
-            raise RuntimeError(f"Cannot take snapshot of consistency group '{cg_ref}': it has no member volumes.")
-        
+            raise RuntimeError(
+                f"Cannot take snapshot of consistency group '{cg_ref}': it has no member volumes."
+            )
+
         return self._client.consistency_groups.create_snapshot(cg_ref)

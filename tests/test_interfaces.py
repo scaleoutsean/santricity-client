@@ -76,5 +76,3 @@ def test_get_system_hostside_interfaces_filters_non_hostside(requests_mock):
 
     refs = [item["interfaceRef"] for item in result]
     assert refs == ["host-1", "host-2"]
-
-

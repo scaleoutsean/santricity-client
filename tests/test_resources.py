@@ -138,6 +138,7 @@ def test_system_release_summary_handles_missing_firmware_endpoint(requests_mock)
     assert summary["bundleDisplay"] is None
     assert summary["errors"]
 
+
 def test_consistency_groups_operations(requests_mock):
     client = build_client()
     requests_mock.get(
@@ -185,11 +186,11 @@ def test_consistency_groups_operations(requests_mock):
     assert client.consistency_groups.get_group("cg1") == {"id": "cg1"}
     assert client.consistency_groups.create_group({"name": "test"}) == {"id": "cg2"}
     assert client.consistency_groups.delete_group("cg2") is None
-    
+
     assert client.consistency_groups.list_member_volumes("cg1") == [{"id": "mv1"}]
     assert client.consistency_groups.add_member_volume("cg1", {"volId": "v1"}) == {"id": "mv1"}
     assert client.consistency_groups.remove_member_volume("cg1", "mv1") is None
-    
+
     assert client.consistency_groups.list_snapshots("cg1") == [{"id": "snap1"}]
     assert client.consistency_groups.create_snapshot("cg1") == [{"id": "snap2"}]
     assert client.consistency_groups.delete_snapshot("cg1", 123) is None

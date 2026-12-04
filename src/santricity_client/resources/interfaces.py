@@ -48,4 +48,3 @@ class InterfacesResource(ResourceBase):
             A dictionary containing targetRef, nodeName (NQN), and portals list.
         """
         return self._get("/nvmeof/initiator-settings")
-

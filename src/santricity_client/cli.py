@@ -167,7 +167,10 @@ def _shared_options() -> dict[str, Any]:  # pragma: no cover - helper indirectio
 
     return {
         "base_url": typer.Option(
-            ..., "--base-url", envvar="SANTRICITY_BASE_URL", help="SANtricity API base URL, e.g. https://1.2.3.4:8443/devmgr/v2."
+            ...,
+            "--base-url",
+            envvar="SANTRICITY_BASE_URL",
+            help="SANtricity API base URL, e.g. https://1.2.3.4:8443/devmgr/v2.",
         ),
         "username": typer.Option(
             None,
@@ -711,7 +714,7 @@ def _resolve_volume_ref(client: SANtricityClient, volume: str) -> tuple[str, str
         volumes = client.volumes.list()
     except RequestError as exc:
         _handle_request_error(exc)
-        raise typer.Exit(code=1)
+        raise typer.Exit(code=1) from None
 
     by_ref = [v for v in volumes if str(v.get("volumeRef") or v.get("id") or "") == volume]
     if by_ref:
@@ -1452,7 +1455,11 @@ def snapshots_create_snapshot(
             volume_ref, _ = _resolve_volume_ref(client, volume)
 
         if not volume_ref:
-            typer.secho("The '--volume' argument is required when using '--auto'.", err=True, fg=typer.colors.RED)
+            typer.secho(
+                "The '--volume' argument is required when using '--auto'.",
+                err=True,
+                fg=typer.colors.RED,
+            )
             raise typer.Exit(code=1)
 
         try:
@@ -1470,13 +1477,13 @@ def snapshots_create_snapshot(
             )
         except RuntimeError as exc:
             typer.secho(str(exc), err=True, fg=typer.colors.RED)
-            raise typer.Exit(code=1)
+            raise typer.Exit(code=1) from None
         except RequestError as exc:
             _handle_request_error(exc)
-            raise typer.Exit(code=1)
+            raise typer.Exit(code=1) from None
         except ValueError as exc:
             typer.secho(str(exc), err=True, fg=typer.colors.RED)
-            raise typer.Exit(code=1)
+            raise typer.Exit(code=1) from None
 
     _echo_json(snapshot)
 
@@ -1668,7 +1675,9 @@ def snapshots_delete_repo_group(
 
 @snapshots_app.command("delete-clone")
 def snapshots_delete_clone(
-    clone_id: str = typer.Argument(..., help="Snapshot volume (Linked Clone) ID / viewRef to delete."),
+    clone_id: str = typer.Argument(
+        ..., help="Snapshot volume (Linked Clone) ID / viewRef to delete."
+    ),
     base_url: str = _SHARED_OPTIONS["base_url"],
     username: str | None = _SHARED_OPTIONS["username"],
     password: str | None = _SHARED_OPTIONS["password"],
@@ -1744,12 +1753,7 @@ def volumes_list(
         volumes = [
             v
             for v in volumes
-            if str(
-                v.get("volumeGroupRef")
-                or v.get("poolId")
-                or v.get("storagePoolId")
-                or ""
-            )
+            if str(v.get("volumeGroupRef") or v.get("poolId") or v.get("storagePoolId") or "")
             == pool_id
         ]
 
@@ -2027,9 +2031,9 @@ def volumes_modify(
         show_default=True,
     ),
     wait: bool = typer.Option(
-        False, 
-        "--wait", 
-        help="Wait for the modification operation to complete (for long-lived operations)."
+        False,
+        "--wait",
+        help="Wait for the modification operation to complete (for long-lived operations).",
     ),
     base_url: str = _SHARED_OPTIONS["base_url"],
     username: str | None = _SHARED_OPTIONS["username"],
@@ -2060,7 +2064,7 @@ def volumes_modify(
         system_id=system_id,
     ) as client:
         volume_ref, volume_label = _resolve_volume_ref(client, volume)
-        
+
         if name is not None:
             if require_unique_name:
                 _ensure_volume_name_is_unique(client, name)
@@ -2083,53 +2087,64 @@ def volumes_modify(
             "gib": 1024**3,
             "tib": 1024**4,
         }
-        
+
         if segment_size is not None:
             normalized_unit = segment_size_unit.lower()
             if normalized_unit not in unit_multipliers:
                 typer.secho(
                     f"Invalid unit '{segment_size_unit}'. Supported units: {', '.join(unit_multipliers.keys())}",
-                    err=True, fg=typer.colors.RED
+                    err=True,
+                    fg=typer.colors.RED,
                 )
                 raise typer.Exit(code=1)
-                
+
             segment_size_bytes = int(segment_size * unit_multipliers[normalized_unit])
-            
+
             try:
                 client.volumes.start_segment_sizing(volume_ref, segment_size_bytes)
-                typer.secho(f"Started segment sizing on '{volume_label}' ({volume_ref})", fg=typer.colors.GREEN)
-                
+                typer.secho(
+                    f"Started segment sizing on '{volume_label}' ({volume_ref})",
+                    fg=typer.colors.GREEN,
+                )
+
                 if wait:
                     import time
-                    
+
                     typer.secho("Waiting 30 seconds for job to start...", fg=typer.colors.YELLOW)
                     time.sleep(30)
-                    
+
                     typer.secho("Polling for job completion...", fg=typer.colors.YELLOW)
-                    
+
                     while True:
                         ops = client.volumes.copy_status()
                         if not ops:
-                            typer.secho("\nJob completed (no long-lived ops found).", fg=typer.colors.GREEN)
+                            typer.secho(
+                                "\nJob completed (no long-lived ops found).", fg=typer.colors.GREEN
+                            )
                             break
-                        
+
                         # Find the op for our volume, usually under 'segSize' or 'remappingDseg' depending on FW
                         found = False
                         for op in ops:
                             seg_size_obj = op.get("segSize")
                             if seg_size_obj and seg_size_obj.get("volumeRef") == volume_ref:
                                 found = True
-                                compl = seg_size_obj.get('volumePercentComplete', 'unknown')
-                                ttc = seg_size_obj.get('volumeTimeToCompletion', 'unknown')
-                                typer.secho(f"Progress: {compl}% (ETA: {ttc} mins)", fg=typer.colors.BLUE)
+                                compl = seg_size_obj.get("volumePercentComplete", "unknown")
+                                ttc = seg_size_obj.get("volumeTimeToCompletion", "unknown")
+                                typer.secho(
+                                    f"Progress: {compl}% (ETA: {ttc} mins)", fg=typer.colors.BLUE
+                                )
                                 break
-                        
+
                         if not found:
-                             typer.secho("\nJob no longer found in long-lived ops. Completed.", fg=typer.colors.GREEN)
-                             break
-                             
+                            typer.secho(
+                                "\nJob no longer found in long-lived ops. Completed.",
+                                fg=typer.colors.GREEN,
+                            )
+                            break
+
                         time.sleep(20)
-                        
+
             except RequestError as exc:
                 _handle_request_error(exc)
                 return
@@ -2321,11 +2336,13 @@ def mappings_delete(
 
     typer.secho(f"Mapping '{map_ref}' deleted.", fg=typer.colors.GREEN)
 
+
 def _list_schedules_best_effort(client):
     try:
         return client.snapshots.list_schedules()
-    except Exception as exc:
+    except Exception:
         return []
+
 
 def _snapshot_schedule_counts(schedules):
     counts = {}
@@ -2339,6 +2356,7 @@ def _snapshot_schedule_counts(schedules):
 # ==============================================================================
 # Consistency Groups
 # ==============================================================================
+
 
 @cgs_app.command("list")
 def cgs_list(
@@ -2489,9 +2507,15 @@ def cgs_list_clones(
 @cgs_app.command("create")
 def cgs_create(
     name: str = typer.Option(..., "--name", help="Name of the new Consistency Group."),
-    full_warn_threshold: int = typer.Option(75, "--warning-threshold", help="Full warning threshold percent."),
-    auto_delete_limit: int = typer.Option(32, "--auto-delete-limit", help="Auto delete limit for purge policy."),
-    full_policy: str = typer.Option("purgepit", "--full-policy", help="Repository full policy (e.g., purgepit)."),
+    full_warn_threshold: int = typer.Option(
+        75, "--warning-threshold", help="Full warning threshold percent."
+    ),
+    auto_delete_limit: int = typer.Option(
+        32, "--auto-delete-limit", help="Auto delete limit for purge policy."
+    ),
+    full_policy: str = typer.Option(
+        "purgepit", "--full-policy", help="Repository full policy (e.g., purgepit)."
+    ),
     base_url: str = _SHARED_OPTIONS["base_url"],
     username: str | None = _SHARED_OPTIONS["username"],
     password: str | None = _SHARED_OPTIONS["password"],
@@ -2520,7 +2544,7 @@ def cgs_create(
             payload = {
                 "name": name,
                 "fullWarnThresholdPercent": full_warn_threshold,
-                "autoDeleteThreshold": auto_delete_limit, # wait, standard API might be 'autoDeleteLimit' or 'autoDeleteThreshold'
+                "autoDeleteThreshold": auto_delete_limit,  # wait, standard API might be 'autoDeleteLimit' or 'autoDeleteThreshold'
                 "repositoryFullPolicy": full_policy,
             }
             # Notes used autoDeleteThreshold in POST /consistency-groups
@@ -2565,19 +2589,20 @@ def cgs_create_snapshot(
             snaps = client.automation.snapshots.create_cg_snapshot(cg_ref)
         except RuntimeError as err:
             typer.secho(str(err), err=True, fg=typer.colors.RED)
-            raise typer.Exit(code=1)
+            raise typer.Exit(code=1) from None
         except RequestError as exc:
             _handle_request_error(exc)
             return
     _echo_json(snaps)
 
 
-
 @cgs_app.command("add-member")
 def cgs_add_member(
     group: str = typer.Option(..., "--group", help="Consistency Group ID or name."),
     volume: str = typer.Option(..., "--volume", help="Volume ID to add to the CG."),
-    repository_percent: int = typer.Option(20, "--repository-percent", help="Repository size percent for this member."),
+    repository_percent: int = typer.Option(
+        20, "--repository-percent", help="Repository size percent for this member."
+    ),
     base_url: str = _SHARED_OPTIONS["base_url"],
     username: str | None = _SHARED_OPTIONS["username"],
     password: str | None = _SHARED_OPTIONS["password"],
@@ -2606,7 +2631,7 @@ def cgs_add_member(
             # Simple resolve for name -> cgRef
             cgs = client.consistency_groups.list_groups()
             cg_ref = next((c["id"] for c in cgs if c["id"] == group or c["name"] == group), group)
-            
+
             # Since repository Candidate needs to be populated, SANtricity might do it server-side if pool is defined.
             # But the 'add_member_volume' logic for CSI assumes the repositoryCandidate or poolId.
             # For now, sending what the API generally validates or throwing error on mismatch.
@@ -2661,7 +2686,6 @@ def cgs_delete(
     typer.secho(f"Successfully deleted Consistency Group: {group}", fg=typer.colors.GREEN)
 
 
-
 @cgs_app.command("remove-member")
 def cgs_remove_member(
     group: str = typer.Option(..., "--group", help="Consistency Group ID or name."),
@@ -2694,21 +2718,30 @@ def cgs_remove_member(
             # Simple resolve for name -> cgRef
             cgs = client.consistency_groups.list_groups()
             cg_ref = next((c["id"] for c in cgs if c["id"] == group or c["name"] == group), group)
-            
+
             client.consistency_groups.remove_member_volume(cg_ref, member)
         except RequestError as exc:
             _handle_request_error(exc)
             return
     typer.secho(f"Successfully removed member {member} from CG.", fg=typer.colors.GREEN)
 
+
 @volumes_app.command("copy")
 def volumes_copy(
     source_id: str = typer.Argument(..., help="The ID/Ref of the source volume."),
     target_id: str = typer.Argument(..., help="The ID/Ref of the target volume."),
-    priority: str = typer.Option("priority3", "--priority", help="Copy priority (e.g. priority1 to priority4)"),
-    online: bool = typer.Option(True, "--online/--offline", help="Whether the copy is online or offline"),
-    repository_percent: float = typer.Option(5.0, "--repository-percent", help="Repository reserve percentage for online copy"),
-    target_write_protected: bool = typer.Option(False, "--target-write-protected", help="Write-protect target during copy"),
+    priority: str = typer.Option(
+        "priority3", "--priority", help="Copy priority (e.g. priority1 to priority4)"
+    ),
+    online: bool = typer.Option(
+        True, "--online/--offline", help="Whether the copy is online or offline"
+    ),
+    repository_percent: float = typer.Option(
+        5.0, "--repository-percent", help="Repository reserve percentage for online copy"
+    ),
+    target_write_protected: bool = typer.Option(
+        False, "--target-write-protected", help="Write-protect target during copy"
+    ),
     base_url: str = _SHARED_OPTIONS["base_url"],
     username: str | None = _SHARED_OPTIONS["username"],
     password: str | None = _SHARED_OPTIONS["password"],
@@ -2722,9 +2755,16 @@ def volumes_copy(
 ) -> None:
     """Create a volume copy job."""
     with _build_client(
-        base_url=base_url, auth=auth, username=username, password=password, token=token,
-        verify_ssl=verify_ssl, cert_path=cert_path, timeout=timeout,
-        release_version=release_version, system_id=system_id,
+        base_url=base_url,
+        auth=auth,
+        username=username,
+        password=password,
+        token=token,
+        verify_ssl=verify_ssl,
+        cert_path=cert_path,
+        timeout=timeout,
+        release_version=release_version,
+        system_id=system_id,
     ) as client:
         try:
             repo_candidate = None
@@ -2732,22 +2772,34 @@ def volumes_copy(
                 candidates = client.snapshots.get_repo_group_candidates_single(
                     base_volume_ref=source_id,
                     percent_capacity=int(repository_percent) if repository_percent else 20,
-                    concat_volume_type="snapshot"
+                    concat_volume_type="snapshot",
                 )
-                if not candidates or not isinstance(candidates, list) or "candidate" not in candidates[0]:
-                    typer.secho("Could not retrieve a repository candidate for the online copy from the array.", fg=typer.colors.RED, err=True)
+                if (
+                    not candidates
+                    or not isinstance(candidates, list)
+                    or "candidate" not in candidates[0]
+                ):
+                    typer.secho(
+                        "Could not retrieve a repository candidate for the online copy from the array.",
+                        fg=typer.colors.RED,
+                        err=True,
+                    )
                     raise typer.Exit(1)
                 repo_candidate = candidates[0]["candidate"]
-            
+
             result = client.volumes.copy(
-                source_id=source_id, target_id=target_id, priority=priority,
-                online=online, target_write_protected=target_write_protected,
-                repository_candidate=repo_candidate
+                source_id=source_id,
+                target_id=target_id,
+                priority=priority,
+                online=online,
+                target_write_protected=target_write_protected,
+                repository_candidate=repo_candidate,
             )
         except RequestError as exc:
             _handle_request_error(exc)
             return
     _echo_json(result)
+
 
 @volumes_app.command("copy-status")
 def volumes_copy_status(
@@ -2764,9 +2816,16 @@ def volumes_copy_status(
 ) -> None:
     """Get the progress of volume copy jobs."""
     with _build_client(
-        base_url=base_url, auth=auth, username=username, password=password, token=token,
-        verify_ssl=verify_ssl, cert_path=cert_path, timeout=timeout,
-        release_version=release_version, system_id=system_id,
+        base_url=base_url,
+        auth=auth,
+        username=username,
+        password=password,
+        token=token,
+        verify_ssl=verify_ssl,
+        cert_path=cert_path,
+        timeout=timeout,
+        release_version=release_version,
+        system_id=system_id,
     ) as client:
         try:
             result = client.volumes.copy_status()
@@ -2776,10 +2835,13 @@ def volumes_copy_status(
             return
     _echo_json(copy_ops)
 
+
 @volumes_app.command("copy-delete")
 def volumes_copy_delete(
     volcopy_ref: str = typer.Argument(..., help="The volume copy job ID/Ref to delete."),
-    retain_repos: bool = typer.Option(False, "--retain-repos", help="Retain repositories when deleting"),
+    retain_repos: bool = typer.Option(
+        False, "--retain-repos", help="Retain repositories when deleting"
+    ),
     base_url: str = _SHARED_OPTIONS["base_url"],
     username: str | None = _SHARED_OPTIONS["username"],
     password: str | None = _SHARED_OPTIONS["password"],
@@ -2793,9 +2855,16 @@ def volumes_copy_delete(
 ) -> None:
     """Delete a volume copy job."""
     with _build_client(
-        base_url=base_url, auth=auth, username=username, password=password, token=token,
-        verify_ssl=verify_ssl, cert_path=cert_path, timeout=timeout,
-        release_version=release_version, system_id=system_id,
+        base_url=base_url,
+        auth=auth,
+        username=username,
+        password=password,
+        token=token,
+        verify_ssl=verify_ssl,
+        cert_path=cert_path,
+        timeout=timeout,
+        release_version=release_version,
+        system_id=system_id,
     ) as client:
         try:
             client.volumes.delete_copy(volcopy_ref=volcopy_ref, retain_repositories=retain_repos)
@@ -2804,11 +2873,18 @@ def volumes_copy_delete(
             return
     typer.secho(f"Successfully deleted volume copy job: {volcopy_ref}", fg=typer.colors.GREEN)
 
+
 @volumes_app.command("copy-update")
 def volumes_copy_update(
     volcopy_ref: str = typer.Argument(..., help="The volume copy job ID/Ref to update."),
-    priority: str = typer.Option(None, "--priority", help="New copy priority (priority0 to priority4)"),
-    target_write_protected: bool = typer.Option(None, "--target-write-protected/--no-target-write-protected", help="Write-protect target during copy"),
+    priority: str = typer.Option(
+        None, "--priority", help="New copy priority (priority0 to priority4)"
+    ),
+    target_write_protected: bool = typer.Option(
+        None,
+        "--target-write-protected/--no-target-write-protected",
+        help="Write-protect target during copy",
+    ),
     base_url: str = _SHARED_OPTIONS["base_url"],
     username: str | None = _SHARED_OPTIONS["username"],
     password: str | None = _SHARED_OPTIONS["password"],
@@ -2822,19 +2898,30 @@ def volumes_copy_update(
 ) -> None:
     """Update ongoing volume copy job parameters."""
     if priority is None and target_write_protected is None:
-        typer.secho("Must provide either --priority or --target-write-protected.", fg=typer.colors.RED, err=True)
+        typer.secho(
+            "Must provide either --priority or --target-write-protected.",
+            fg=typer.colors.RED,
+            err=True,
+        )
         raise typer.Exit(code=1)
 
     with _build_client(
-        base_url=base_url, auth=auth, username=username, password=password, token=token,
-        verify_ssl=verify_ssl, cert_path=cert_path, timeout=timeout,
-        release_version=release_version, system_id=system_id,
+        base_url=base_url,
+        auth=auth,
+        username=username,
+        password=password,
+        token=token,
+        verify_ssl=verify_ssl,
+        cert_path=cert_path,
+        timeout=timeout,
+        release_version=release_version,
+        system_id=system_id,
     ) as client:
         try:
             result = client.volumes.update_copy(
                 volcopy_ref=volcopy_ref,
                 priority=priority,
-                target_write_protected=target_write_protected
+                target_write_protected=target_write_protected,
             )
         except RequestError as exc:
             _handle_request_error(exc)
@@ -2858,10 +2945,18 @@ def volumes_copy_cleanup(
 ) -> None:
     """Clean up all completed or failed volume copy jobs automatically."""
     from santricity_client.automation.volumecopy import VolumeCopyAutomation
+
     with _build_client(
-        base_url=base_url, auth=auth, username=username, password=password, token=token,
-        verify_ssl=verify_ssl, cert_path=cert_path, timeout=timeout,
-        release_version=release_version, system_id=system_id,
+        base_url=base_url,
+        auth=auth,
+        username=username,
+        password=password,
+        token=token,
+        verify_ssl=verify_ssl,
+        cert_path=cert_path,
+        timeout=timeout,
+        release_version=release_version,
+        system_id=system_id,
     ) as client:
         try:
             automater = VolumeCopyAutomation(client)
@@ -2871,9 +2966,12 @@ def volumes_copy_cleanup(
             typer.secho(f"Exception during cleanup: {exc}", fg=typer.colors.RED, err=True)
             return
 
+
 @snapshots_app.command("restore")
 def snapshots_restore(
-    snapshot_ref: str = typer.Argument(..., help="Snapshot image ref (pitRef / id) to rollback to."),
+    snapshot_ref: str = typer.Argument(
+        ..., help="Snapshot image ref (pitRef / id) to rollback to."
+    ),
     base_url: str = _SHARED_OPTIONS["base_url"],
     username: str | None = _SHARED_OPTIONS["username"],
     password: str | None = _SHARED_OPTIONS["password"],
@@ -2887,24 +2985,45 @@ def snapshots_restore(
 ) -> None:
     """Rollback a base volume to a given snapshot image."""
     with _build_client(
-        base_url=base_url, auth=auth, username=username, password=password, token=token,
-        verify_ssl=verify_ssl, cert_path=cert_path, timeout=timeout,
-        release_version=release_version, system_id=system_id,
+        base_url=base_url,
+        auth=auth,
+        username=username,
+        password=password,
+        token=token,
+        verify_ssl=verify_ssl,
+        cert_path=cert_path,
+        timeout=timeout,
+        release_version=release_version,
+        system_id=system_id,
     ) as client:
         try:
             # Check for existing rollbacks on the system first
             images = client.snapshots.list_all_images()
-            snapshot = next((img for image in images for img in (image,) if img.get("pitRef") == snapshot_ref or img.get("id") == snapshot_ref), None)
-            
+            snapshot = next(
+                (
+                    img
+                    for image in images
+                    for img in (image,)
+                    if img.get("pitRef") == snapshot_ref or img.get("id") == snapshot_ref
+                ),
+                None,
+            )
+
             if not snapshot:
-                typer.secho(f"Snapshot image {snapshot_ref} not found.", fg=typer.colors.RED, err=True)
+                typer.secho(
+                    f"Snapshot image {snapshot_ref} not found.", fg=typer.colors.RED, err=True
+                )
                 raise typer.Exit(code=1)
 
             base_vol = snapshot.get("baseVol")
             # If there's an ongoing rollback, the base volume will show action == 'pitRollback'
             base_vol_data = client.volumes.get(base_vol)
             if base_vol_data.get("action") == "pitRollback":
-                typer.secho("A rollback is already in progress for this base volume.", fg=typer.colors.RED, err=True)
+                typer.secho(
+                    "A rollback is already in progress for this base volume.",
+                    fg=typer.colors.RED,
+                    err=True,
+                )
                 raise typer.Exit(code=1)
 
             result = client.snapshots.rollback(pit_ref=snapshot["pitRef"])
@@ -2912,4 +3031,3 @@ def snapshots_restore(
         except RequestError as exc:
             _handle_request_error(exc)
             return
-
