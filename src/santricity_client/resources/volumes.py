@@ -5,6 +5,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from ..units import size_to_bytes
+from ..volume_payload import validate_volume_create_payload
 from .base import ResourceBase
 
 
@@ -12,9 +14,11 @@ class VolumesResource(ResourceBase):
     """Interact with SANtricity volumes."""
 
     def list(self) -> list[dict[str, Any]]:
+        """List volumes in the selected storage system."""
         return self._get("/volumes")
 
     def get(self, volume_ref: str) -> dict[str, Any]:
+        """Get one volume by reference."""
         return self._get(f"/volumes/{volume_ref}")
 
     def get_volume_by_name(self, name: str, pool_name: str | None = None) -> dict[str, Any] | None:
@@ -41,7 +45,8 @@ class VolumesResource(ResourceBase):
                 return volume
         return None
 
-    def delete(self, volume_ref: str) -> dict[str, Any]:
+    def delete(self, volume_ref: str) -> dict[str, Any] | None:
+        """Delete one volume and return a response body when SANtricity supplies one."""
         return self._delete(f"/volumes/{volume_ref}")
 
     def update(
@@ -80,9 +85,24 @@ class VolumesResource(ResourceBase):
         return self.update(volume_ref, name=new_name)
 
     def create(self, payload: Mapping[str, Any]) -> dict[str, Any]:
+        """Create a volume from a SANtricity API payload.
+
+        Args:
+            payload: Volume properties including poolId, name, size, and sizeUnit.
+                Low-level payload values are sent verbatim to SANtricity.
+
+        Raises:
+            TypeError: If payload is not a mapping.
+            ValueError: If a supplied raidLevel is not a documented SANtricity value.
+
+        Returns:
+            The created volume object.
+        """
+        validate_volume_create_payload(payload)
         return self._post("/volumes", payload)
 
     def map_to_host(self, volume_ref: str, payload: Mapping[str, Any]) -> dict[str, Any]:
+        """Create a volume mapping using the volume-scoped endpoint."""
         return self._post(f"/volumes/{volume_ref}/mappings", payload)
 
     def expand(
@@ -94,31 +114,14 @@ class VolumesResource(ResourceBase):
             volume_ref: The volume reference.
             expansion_size: The new target capacity.
             unit: The unit of the expansion size.
-                  Supported units: bytes, mb, gb, tb, mib, gib, tib.
-                  mb/gb/tb are treated as decimal (powers of 1000).
-                  mib/gib/tib are treated as binary (powers of 1024).
+                  Supported units: bytes, kb, mb, gb, tb, kib, mib, gib, tib.
+                  kb/mb/gb/tb are treated as decimal (powers of 1000).
+                  kib/mib/gib/tib are treated as binary (powers of 1024).
 
         Returns:
             A dictionary containing the expansion progress details.
         """
-        unit_multipliers = {
-            "bytes": 1,
-            "b": 1,
-            "mb": 1000**2,
-            "gb": 1000**3,
-            "tb": 1000**4,
-            "mib": 1024**2,
-            "gib": 1024**3,
-            "tib": 1024**4,
-        }
-
-        normalized_unit = unit.lower()
-        if normalized_unit not in unit_multipliers:
-            raise ValueError(
-                f"Invalid unit: {unit}. Supported units: {', '.join(unit_multipliers.keys())}"
-            )
-
-        size_bytes = int(expansion_size * unit_multipliers[normalized_unit])
+        size_bytes = size_to_bytes(expansion_size, unit)
 
         payload = {"expansionSize": size_bytes, "sizeUnit": "bytes"}
 

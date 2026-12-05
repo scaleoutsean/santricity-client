@@ -26,6 +26,7 @@ from .auth.basic import BasicAuth
 from .auth.jwt import JWTAuth
 from .cli_schema import CLI_TABLE_VIEWS, TableView
 from .exceptions import AuthenticationError, RequestError, ResolutionError
+from .units import size_to_bytes
 
 _HELP_SETTINGS = {"context_settings": {"help_option_names": ["-h", "--help"]}}
 _REPO_VOLUME_NAME_RE = re.compile(r"^repos_\d+$", re.IGNORECASE)
@@ -246,7 +247,7 @@ def _volume_create_options() -> dict[str, Any]:  # pragma: no cover - helper ind
         "size_unit": typer.Option(
             "gb",
             "--size-unit",
-            help="Unit for size (bytes, kb, mb, gb, tb).",
+            help="SI/IEC unit for size (bytes, kb, mb, gb, tb, kib, mib, gib, tib).",
             show_default=True,
         ),
         "raid_level": typer.Option(
@@ -1779,11 +1780,16 @@ def _build_volume_payload(
         except json.JSONDecodeError as exc:  # pragma: no cover - validated in tests
             raise typer.BadParameter(f"Payload file is not valid JSON: {exc}") from exc
 
+    try:
+        size_bytes = size_to_bytes(size, size_unit)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+
     payload: dict[str, Any] = {
         "poolId": pool_id,
         "name": name,
-        "size": size,
-        "sizeUnit": size_unit.lower(),
+        "size": str(size_bytes),
+        "sizeUnit": "bytes",
         "dataAssuranceEnabled": data_assurance,
     }
     if raid_level:
@@ -2296,7 +2302,7 @@ def mappings_remap(
 
 @mappings_app.command("delete")
 def mappings_delete(
-    map_ref: str = typer.Argument(..., help="The ID/Ref of the mapping to remove."),
+    map_ref: str = typer.Argument(..., help="The mapping ID returned by create or list."),
     base_url: str = _SHARED_OPTIONS["base_url"],
     username: str | None = _SHARED_OPTIONS["username"],
     password: str | None = _SHARED_OPTIONS["password"],

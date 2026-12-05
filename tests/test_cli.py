@@ -1069,6 +1069,8 @@ def test_volumes_create_cli(requests_mock):
     payload = requests_mock.last_request.json()
     assert payload["poolId"] == "0400"
     assert payload["name"] == "demo"
+    assert payload["size"] == str(10 * 1000**3)
+    assert payload["sizeUnit"] == "bytes"
 
 
 def test_volumes_check_names_cli_detects_duplicates(requests_mock):

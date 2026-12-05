@@ -102,6 +102,7 @@ class SANtricityClient:
 
     @system_id.setter
     def system_id(self, value: str) -> None:
+        """Set the storage-system identifier used by scoped requests."""
         normalized = value.strip()
         if not normalized:
             raise ValueError("system_id cannot be empty")
@@ -120,6 +121,11 @@ class SANtricityClient:
         expect_json: bool = True,
         system_scope: bool = True,
     ) -> Any:
+        """Send a request to the REST API and return its parsed response data.
+
+        Successful empty responses, including many DELETE operations, return
+        ``None``. JSON responses are returned without schema transformation.
+        """
         url = self._resolve_url(path, system_scope=system_scope)
         headers = self._prepare_headers()
         merged_params = self._prepare_params(params)
@@ -141,6 +147,7 @@ class SANtricityClient:
         return self.reports.mappings()
 
     def close(self) -> None:
+        """Close the underlying HTTP session."""
         self._session.close()
 
     # Internal helpers -------------------------------------------------------

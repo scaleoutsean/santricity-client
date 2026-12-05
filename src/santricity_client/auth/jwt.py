@@ -15,7 +15,9 @@ class JWTAuth(AuthStrategy):
     token: str
 
     def apply(self, headers: MutableMapping[str, str]) -> None:
+        """Add a bearer-token Authorization header."""
         headers["Authorization"] = f"Bearer {self.token}"
 
     def update_token(self, token: str) -> None:
+        """Replace the bearer token used for subsequent requests."""
         self.token = token

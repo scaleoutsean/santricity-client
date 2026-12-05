@@ -11,9 +11,11 @@ class InterfacesResource(ResourceBase):
     """Access controller interface metadata."""
 
     def list(self) -> list[dict[str, Any]]:
+        """List controller interfaces."""
         return self._get("/interfaces")
 
     def get(self, interface_id: str) -> dict[str, Any]:
+        """Get one controller interface by reference."""
         return self._get(f"/interfaces/{interface_id}")
 
     def get_system_hostside_interfaces(self) -> list[dict[str, Any]]:

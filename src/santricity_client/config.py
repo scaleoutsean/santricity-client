@@ -21,6 +21,7 @@ class ClientConfig:
     system_id: str | None = None
 
     def resolved_headers(self) -> dict[str, str]:
+        """Return request headers after merging configured defaults."""
         headers: dict[str, str] = {
             "Accept": "application/json",
             "Content-Type": "application/json",
@@ -30,6 +31,7 @@ class ClientConfig:
         return headers
 
     def resolved_query(self) -> dict[str, str]:
+        """Return a mutable copy of the configured query defaults."""
         return dict(self.query_defaults or {})
 
 

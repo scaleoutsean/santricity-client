@@ -1,3 +1,5 @@
+import pytest
+
 from santricity_client import SANtricityClient
 from santricity_client.auth.basic import BasicAuth
 
@@ -37,3 +39,18 @@ def test_get_pool_by_name(requests_mock):
     # Not found
     result = client.pools.get_by_name("Non-Existent")
     assert result is None
+
+
+def test_create_volume_rejects_numeric_raid_level():
+    client = build_client()
+
+    with pytest.raises(ValueError, match="Use 'raid1', not '1'"):
+        client.pools.create_volume(
+            "pool1",
+            {
+                "name": "r1demo",
+                "size": "10737418240",
+                "sizeUnit": "bytes",
+                "raidLevel": "1",
+            },
+        )

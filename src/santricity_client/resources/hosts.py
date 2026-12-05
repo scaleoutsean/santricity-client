@@ -11,12 +11,14 @@ class HostsResource(ResourceBase):
     """Manage hosts and host groups."""
 
     def list(self) -> list[dict[str, Any]]:
+        """List hosts."""
         return self._get("/hosts")
 
     def get(self, host_ref: str) -> dict[str, Any]:
+        """Get one host by reference."""
         return self._get(f"/hosts/{host_ref}")
 
-    def delete(self, host_ref: str) -> dict[str, Any]:
+    def delete(self, host_ref: str) -> dict[str, Any] | None:
         """Delete an existing host.
 
         Args:
@@ -122,12 +124,14 @@ class HostsResource(ResourceBase):
         return self._post(f"/hosts/{host_ref}/initiators", payload)
 
     def list_groups(self) -> list[dict[str, Any]]:
+        """List host groups."""
         return self._get("/host-groups")
 
     def get_group(self, group_ref: str) -> dict[str, Any]:
+        """Get one host group by reference."""
         return self._get(f"/host-groups/{group_ref}")
 
-    def delete_group(self, group_ref: str, force: bool = False) -> dict[str, Any]:
+    def delete_group(self, group_ref: str, force: bool = False) -> dict[str, Any] | None:
         """Delete an existing host group.
 
         Args:

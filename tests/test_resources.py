@@ -1,3 +1,5 @@
+import pytest
+
 from santricity_client import SANtricityClient
 from santricity_client.auth.basic import BasicAuth
 
@@ -52,6 +54,23 @@ def test_volume_mapping_delete(requests_mock):
     result = client.mappings.delete("map-1")
 
     assert result["deleted"] is True
+
+
+def test_volume_mapping_delete_supports_legacy_keyword(requests_mock):
+    client = build_client(release_version="12.0")
+    requests_mock.delete(
+        f"https://array/devmgr/v2/storage-systems/{DEFAULT_SYSTEM_ID}/volume-mappings/map-1",
+        json={"deleted": True},
+    )
+
+    assert client.mappings.delete(map_ref="map-1") == {"deleted": True}
+
+
+def test_volume_mapping_delete_requires_id():
+    client = build_client(release_version="12.0")
+
+    with pytest.raises(ValueError, match="mapping_id is required"):
+        client.mappings.delete()
 
 
 def test_system_release_summary_prefers_bundle_display(requests_mock):

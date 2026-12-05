@@ -17,6 +17,7 @@ class BasicAuth(AuthStrategy):
 
     # pragma: no cover - requests handles encoding internally
     def apply(self, headers: MutableMapping[str, str]) -> None:
+        """Add an HTTP Basic Authorization header."""
         from requests.auth import _basic_auth_str
 
         headers["Authorization"] = _basic_auth_str(self.username, self.password)

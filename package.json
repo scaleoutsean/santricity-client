@@ -1,11 +1,15 @@
 {
   "name": "santricity-client",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "description": "Python SANtricity client for Node.js, powered by Pyodide",
   "type": "module",
+  "types": "./js/index.d.ts",
   "main": "./js/index.js",
   "exports": {
-    ".": "./js/index.js"
+    ".": {
+      "types": "./js/index.d.ts",
+      "import": "./js/index.js"
+    }
   },
   "files": [
     "js/",

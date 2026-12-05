@@ -20,6 +20,38 @@ def build_client(
     )
 
 
+def test_create_volume_requires_mapping_payload():
+    client = build_client()
+
+    with pytest.raises(TypeError, match="payload must be a mapping"):
+        client.volumes.create("Lab-Vol-A")  # type: ignore[arg-type]
+
+
+def test_create_volume_rejects_numeric_raid_level():
+    client = build_client()
+
+    with pytest.raises(ValueError, match="Use 'raid1', not '1'"):
+        client.volumes.create(
+            {
+                "poolId": "pool1",
+                "name": "r1demo",
+                "size": "10737418240",
+                "sizeUnit": "bytes",
+                "raidLevel": "1",
+            }
+        )
+
+
+def test_delete_volume_allows_empty_response(requests_mock):
+    client = build_client()
+    requests_mock.delete(
+        f"https://array/devmgr/v2/storage-systems/{DEFAULT_SYSTEM_ID}/volumes/vol1",
+        status_code=204,
+    )
+
+    assert client.volumes.delete("vol1") is None
+
+
 def test_expand_volume_bytes(requests_mock):
     client = build_client()
     volume_ref = "vol1"

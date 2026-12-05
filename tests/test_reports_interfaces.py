@@ -26,6 +26,7 @@ class _FakeClient:
             return []
         raise RuntimeError(path)
 
+
 def _load_reference_rows(filename: str) -> list[dict]:
     base = Path(__file__).resolve().parent.parent / "references" / "santricity-interfaces-hostside"
     return json.loads((base / filename).read_text())

@@ -14,6 +14,7 @@ class SAMLAuthStub(AuthStrategy):
         self.assertion = assertion
 
     def apply(self, headers: MutableMapping[str, str]) -> None:  # pragma: no cover - stub
+        """Raise until a concrete SAML assertion strategy is implemented."""
         raise NotImplementedError(
             "SAMLAuthStub is a placeholder. Provide an assertion handler before enabling."
         )

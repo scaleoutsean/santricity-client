@@ -58,7 +58,7 @@ for pool in client.pools.list():
 Install directly from the Git tag:
 
 ```bash
-npm install github:scaleoutsean/santricity-client#0.3.4
+npm install github:scaleoutsean/santricity-client#0.3.5
 ```
 
 Node.js 22 through 24 must be started with WebAssembly stack switching enabled. The library cannot enable this process flag itself and fails with a clear error when it is missing:
@@ -95,6 +95,24 @@ client.reports.mappings()
 
 `call(methodPath, args = [], kwargs = {})` follows dotted attributes on the Python client, so new Python resource methods do not need individual JavaScript wrappers. `request(method, path, options)` supports `params`, `json`, `data`,
 `expectJson`, and `systemScope`. `runPython(source)` is an escape hatch whose scope contains `client`; the final expression is returned to JavaScript.
+
+The package includes TypeScript declarations for the JavaScript wrapper.
+Dynamic calls can provide an expected result type without changing the runtime:
+
+```ts
+type Volume = {
+  id: string;
+  volumeRef: string;
+  name: string;
+  capacity: string;
+};
+
+const volume = await client.call<Volume>("volumes.get", [volumeRef]);
+```
+
+The TypeScript declarations do not encode every dotted Python resource method;
+the runtime API remains intentionally dynamic and accepts future methods
+without a JavaScript release.
 
 Set `verifySsl: false` only for arrays with no usable CA certificate. This sets `NODE_TLS_REJECT_UNAUTHORIZED=0`, which **disables certificate checks for every HTTPS request in the Node.js process**, including code outside this library. Certificate checks remain enabled by default.
 
@@ -136,6 +154,23 @@ systems = client.request("GET", "/storage-systems", system_scope=False)
    ruff check .
    pytest
    ```
+
+The pytest configuration limits discovery to `tests/`, so ad-hoc scripts such
+as `test_cleanup.py` are not collected or executed. Unit tests must not depend
+on a live array. For opt-in live checks, pass the simulator connection through
+the environment rather than storing it in `pytest.ini`:
+
+```bash
+SANTRICITY_CONTROLLER=simulator2 \
+SANTRICITY_PORT=8447 \
+pytest tests/integration
+```
+
+Here `tests/integration` represents an opt-in live test suite; there is no live
+suite in the repository yet. Use `SANTRICITY_USERNAME` and
+`SANTRICITY_PASSWORD` in the environment for credentials as well. Keep `.env`
+local; it is ignored by Git. A run can load it with `set -a; source .env;
+set +a` before invoking pytest.
 
 ## Command-Line Interface
 
@@ -250,9 +285,14 @@ santricity mappings delete <mapping-ref>
 santricity volumes modify <volume-ref> --segment-size 256
 ```
 
+`volumes create` interprets `kb`/`mb`/`gb`/`tb` as SI units and
+`kib`/`mib`/`gib`/`tib` as IEC units, converting them to exact bytes before
+calling SANtricity. Low-level resource payloads and `--payload-file` payloads
+are sent verbatim; note that SANtricity's native `gb` unit is binary GiB.
+
 The CLI validates object name uniqueness (within the same category) by default.
 
-Using from Python, expand a volume to 100 GB.
+Using from Python, expand a volume to a new total capacity of 100 GiB.
 
 ```python
 client.volumes.expand(
@@ -262,7 +302,9 @@ client.volumes.expand(
 )
 ```
 
-SANtricity accepts bytes and other size units. This client accepts `mb|gb|tb|mib|gib|tib` and converts to bytes in volume expansion payload:
+SANtricity accepts bytes and other size units. This client accepts
+`bytes|b|kb|mb|gb|tb|kib|mib|gib|tib` and converts to bytes in the volume
+expansion payload:
 - Decimal units (e.g., 10 gb -> 10 * 1000^3) (`mb`, `gb`, `tb`)
 - Binary units (e.g., 10 gib -> 10 * 1024^3) (`mib`, `gib`, `tib`)
 

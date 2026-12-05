@@ -13,9 +13,11 @@ class SnapshotsResource(ResourceBase):
     """Interact with snapshot groups, images, volumes, repositories, and schedules."""
 
     def list_groups(self) -> list[dict[str, Any]]:
+        """List snapshot groups."""
         return self._get("/snapshot-groups")
 
     def create_group(self, payload: Mapping[str, Any]) -> dict[str, Any]:
+        """Create a snapshot group from a SANtricity API payload."""
         return self._post("/snapshot-groups", payload)
 
     def create_snapshot_group(self, payload: Mapping[str, Any]) -> dict[str, Any]:

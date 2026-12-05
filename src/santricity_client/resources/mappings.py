@@ -13,6 +13,7 @@ class VolumeMappingsResource(ResourceBase):
     """Define and list volume-to-host mappings."""
 
     def list(self) -> list[dict[str, Any]]:
+        """List volume mappings."""
         profile = self._client.capabilities
         return self._request_with_fallback(
             "GET",
@@ -21,6 +22,7 @@ class VolumeMappingsResource(ResourceBase):
         )
 
     def create(self, payload: Mapping[str, Any]) -> dict[str, Any]:
+        """Create a mapping from a SANtricity API payload."""
         profile = self._client.capabilities
         return self._request_with_fallback(
             "POST",
@@ -40,6 +42,7 @@ class VolumeMappingsResource(ResourceBase):
         lun: int | None = None,
         perms: int | None = None,
     ) -> dict[str, Any]:
+        """Resolve a host or host group and map a volume to it."""
         target_id = self._resolve_target_id(
             host=host,
             host_ref=host_ref,
@@ -66,12 +69,30 @@ class VolumeMappingsResource(ResourceBase):
 
         return self._client.request("POST", path, json_payload=payload)
 
-    def delete(self, map_ref: str) -> dict[str, Any]:
-        """Remove a volume mapping."""
+    def delete(
+        self,
+        mapping_id: str | None = None,
+        *,
+        map_ref: str | None = None,
+    ) -> dict[str, Any] | None:
+        """Remove a volume mapping.
+
+        Args:
+            mapping_id: The mapping's ``id`` returned by create or list.
+            map_ref: Deprecated keyword alias retained for compatibility.
+
+        Returns:
+            The response dictionary, or ``None`` for an empty success response.
+        """
+        if mapping_id and map_ref:
+            raise ValueError("Provide mapping_id or map_ref, not both.")
+        resolved_id = mapping_id or map_ref
+        if not resolved_id:
+            raise ValueError("mapping_id is required.")
         profile = self._client.capabilities
-        path = f"{profile.mapping_endpoint}/{map_ref}"
+        path = f"{profile.mapping_endpoint}/{resolved_id}"
         fallback_path = (
-            f"{profile.legacy_mapping_endpoint}/{map_ref}"
+            f"{profile.legacy_mapping_endpoint}/{resolved_id}"
             if profile.legacy_mapping_endpoint
             else None
         )

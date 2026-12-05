@@ -35,7 +35,8 @@ class ResourceBase:
     ) -> Any:
         return self._request_with_fallback("POST", path, payload=payload, system_scope=system_scope)
 
-    def _delete(self, path: str, *, system_scope: bool = True) -> Any:
+    def _delete(self, path: str, *, system_scope: bool = True) -> dict[str, Any] | None:
+        """Delete a resource and return its response body when present."""
         return self._client.request("DELETE", path, system_scope=system_scope)
 
     def _symbol_request(

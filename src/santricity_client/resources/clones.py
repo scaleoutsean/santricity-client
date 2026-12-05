@@ -12,6 +12,7 @@ class ClonesResource(ResourceBase):
     """Create and monitor volume clones."""
 
     def list(self) -> list[dict[str, Any]]:
+        """List volume clone jobs."""
         profile = self._client.capabilities
         return self._request_with_fallback(
             "GET",
@@ -20,6 +21,7 @@ class ClonesResource(ResourceBase):
         )
 
     def create(self, payload: Mapping[str, Any]) -> dict[str, Any]:
+        """Create a volume clone from a SANtricity API payload."""
         profile = self._client.capabilities
         return self._request_with_fallback(
             "POST",

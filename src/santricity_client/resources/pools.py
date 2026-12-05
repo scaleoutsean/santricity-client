@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from ..exceptions import RequestError
+from ..volume_payload import validate_volume_create_payload
 from .base import ResourceBase
 
 
@@ -13,9 +14,11 @@ class PoolsResource(ResourceBase):
     """Work with SANtricity storage pools."""
 
     def list(self) -> list[dict[str, Any]]:
+        """List storage pools."""
         return self._get("/storage-pools")
 
     def get(self, pool_ref: str) -> dict[str, Any]:
+        """Get one storage pool by reference."""
         return self._get(f"/storage-pools/{pool_ref}")
 
     def get_by_name(self, name: str) -> dict[str, Any] | None:
@@ -33,6 +36,8 @@ class PoolsResource(ResourceBase):
         return None
 
     def create_volume(self, pool_ref: str, payload: Mapping[str, Any]) -> dict[str, Any]:
+        """Create a volume in a pool, with fallback to the legacy endpoint."""
+        validate_volume_create_payload(payload)
         body = dict(payload)
         body.setdefault("poolId", pool_ref)
         try:

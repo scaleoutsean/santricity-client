@@ -23,6 +23,7 @@ class Column:
     justify: str = "left"
 
     def render(self, row: Row) -> str:
+        """Extract and format this column's value from a report row."""
         value: Any | None = None
         if self.keys:
             for key in self.keys:

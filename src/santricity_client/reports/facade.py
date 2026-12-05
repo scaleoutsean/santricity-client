@@ -19,6 +19,7 @@ class ReportsFacade:
         self._client = client
 
     def mappings(self) -> list[dict[str, Any]]:
+        """Return a normalized report of volume-to-target mappings."""
         return mappings_report(self._client)
 
     def interfaces(
@@ -27,6 +28,7 @@ class ReportsFacade:
         controller: str = "all",
         protocol: str = "all",
     ) -> list[dict[str, Any]]:
+        """Return host-side interface rows, optionally filtered by controller and protocol."""
         return hostside_interfaces_report(
             self._client,
             controller=controller,
@@ -40,6 +42,7 @@ class ReportsFacade:
         protocol: str = "all",
         include_hostside_interfaces: bool = True,
     ) -> list[dict[str, Any]]:
+        """Return controller rows, optionally including host-side interfaces."""
         return controllers_report(
             self._client,
             controller=controller,

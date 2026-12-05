@@ -72,6 +72,37 @@ await probe()
   );
 });
 
+test("updated Python unit conversion and volume validation are available", async () => {
+  const client = await createClient({
+    baseUrl: "https://array.example/devmgr/v2",
+    username: "admin",
+    password: "secret",
+    systemId: "demo",
+  });
+  clients.push(client);
+
+  assert.equal(
+    await client.runPython(`
+from santricity_client.units import size_to_bytes
+size_to_bytes("1.5", "gib")
+`),
+    1610612736,
+  );
+
+  await assert.rejects(
+    client.call("volumes.create", [
+      {
+        poolId: "pool1",
+        name: "invalid-raid-token",
+        size: String(1024 ** 3),
+        sizeUnit: "bytes",
+        raidLevel: "1",
+      },
+    ]),
+    /Use 'raid1', not '1'/,
+  );
+});
+
 test("verifySsl false disables Node certificate checks process-wide", async () => {
   const previous = process.env.NODE_TLS_REJECT_UNAUTHORIZED;
   const client = await createClient({

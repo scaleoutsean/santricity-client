@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented here.
 
+## 0.3.5
+
+- Add public Python API docstrings and accurate delete return types (`dict | None`) for resources whose successful responses may be empty.
+- Fix volume capacity handling: SI units (`kb`/`mb`/`gb`/`tb`) now use powers of 1000 and IEC units (`kib`/`mib`/`gib`/`tib`) use powers of 1024. Volume creation and expansion are converted to exact bytes before the request. Raw low-level payloads remain verbatim.
+- Validate volume-create payload types and documented `raidLevel` values so invalid numeric shorthand such as `"1"` cannot silently select a different SANtricity RAID candidate. The global create enum permits `raid1`, but a DDP create still depends on the pool's advertised RAID candidates.
+- Clarify mapping deletion identifiers: use the mapping object's `id`; retain the `map_ref` keyword as a compatibility alias.
+- Add the 12.10 SANtricity capability profile, including support for the abbreviated `12.1` release identifier.
+- Add `LIB_EXAMPLES.md` with Python examples for volume lookup, creation, deletion, mapping, unmapping, expansion semantics, payloads, identifiers, return values, and exceptions.
+- Add TypeScript declarations for the Node.js wrapper and tests confirming new Python validation and unit conversion remain available through Pyodide.
+
 ## 0.3.4
 
 - Add a Node.js package backed by Pyodide, including basic-auth client setup and a

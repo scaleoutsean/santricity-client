@@ -24,6 +24,7 @@ class CapabilityProfile:
     is_future_release: bool = False
 
     def describe_release(self) -> str:
+        """Return the detected release label or the profile's fallback label."""
         return self.detected_release or self.label
 
 
