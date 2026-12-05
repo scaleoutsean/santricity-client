@@ -55,6 +55,15 @@ _BASE_PROFILES: Sequence[CapabilityProfile] = (
         clone_endpoint="/volume-clones",
         legacy_clone_endpoint=None,
     ),
+    CapabilityProfile(
+        label="12.10",
+        min_version=(12, 10, 0),
+        supports_jwt=True,
+        mapping_endpoint="/volume-mappings",
+        legacy_mapping_endpoint=None,
+        clone_endpoint="/volume-clones",
+        legacy_clone_endpoint=None,
+    ),
 )
 
 
@@ -105,6 +114,10 @@ def _parse_release(release: str | None) -> VersionTuple | None:
         version.append(int(digits) if digits else 0)
     while len(version) < 3:
         version.append(0)
+    # SANtricity release names use zero-padded family numbers (for example
+    # "11.90" and "12.10"), while some clients report the abbreviated form.
+    if version[0] >= 11 and 0 < version[1] < 10:
+        version[1] *= 10
     return tuple(version)  # type: ignore[return-value]
 
 
